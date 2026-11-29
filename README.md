@@ -1,184 +1,156 @@
-# 🌿 AeroSage AI
+# 🌍 AeroSage AI – A Smart Environmental Health Assistant
 
-### Smart Environmental Health Assistant · Smarter Air. Healthier Living.
+**Understand the Air. Protect Your Health. Make a Difference.**
 
-**AeroSage AI** is a Generative-AI-powered environmental health assistant that helps families and communities understand urban air pollution and make healthier everyday decisions. Instead of only showing an AQI number, it explains the data, says _why_ each recommendation helps, and is explicit about uncertainty.
+AeroSage AI is an AI-powered environmental health assistant designed to help people understand air pollution and make smarter everyday decisions to protect their health.
 
-> PromptWars – Challenge 6: Urban Air Quality Assistant · Team Twinergy · Version 3.0
+Developed as an individual project for **PromptWars Virtual – Challenge 6: Urban Air Quality Assistant**, powered by Hack2Skill and Google for Developers.
 
-| Resource          | Link                                             |
-| ----------------- | ------------------------------------------------ |
-| Live application  | https://aerosageai-six.vercel.app/               |
-| Backend API       | https://aerosage-api.onrender.com                |
-| API health check  | https://aerosage-api.onrender.com/api/health     |
-| GitHub repository | https://github.com/sreshtha1804-code/AeroSage-AI |
+## 🚀 Live Demo
+
+- **Frontend:** https://aerosageai-six.vercel.app/
+- **Backend:** https://aerosage-api.onrender.com
+- **GitHub Repository:** https://github.com/sreshtha1804-code/AeroSage-AI
+
+## 🎯 Problem Statement
+
+Air pollution is a major environmental challenge, especially in urban areas. People can find pollution readings online, but often struggle to understand what those numbers mean for their health and daily activities.
+
+AeroSage AI bridges this gap by combining environmental data, AI-powered assistance, and practical recommendations in one platform.
+
+## ✨ Key Features
+
+### 🌫️ 1. Real-Time Air Quality Dashboard
+- Search for cities and explore air quality information.
+- View AQI and important pollutant measurements.
+- Understand pollution levels through an easy-to-use dashboard.
+- Explore historical air quality trends.
+
+### 📊 2. Air Quality Forecast
+- Explore forecast information for upcoming hours and days.
+- Understand how air quality may change.
+- Make more informed outdoor activity decisions.
+
+### 🕒 3. Smart Daily Planner
+- Identify comparatively cleaner hours for outdoor activities.
+- Plan walks, exercise, and other outdoor routines based on forecast conditions.
+
+### 🏠 4. Indoor Air Quality Recommendations
+- Get practical suggestions for improving indoor air quality.
+- Explore affordable ways to reduce indoor pollution exposure.
+- Learn healthier indoor habits.
+
+### 🤖 5. AI Environmental Assistant
+- Ask questions about pollution and its health effects.
+- Receive AI-generated explanations and recommendations.
+- Get context-aware environmental guidance.
+
+### 👨‍👩‍👧 6. Family Health Support
+- Maintain household profiles.
+- Explore recommendations for different household members.
+- Make environmental awareness a family activity.
+
+### 🌱 7. Environmental Impact Calculator
+- Explore how everyday commuting habits affect environmental impact.
+- Understand opportunities to make more sustainable choices.
+
+## 🛠️ Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | React, Vite, JavaScript |
+| Backend | Node.js, Express.js |
+| AI Integration | Google Gemini API |
+| Environmental Data | Open-Meteo / CAMS |
+| Database | Supabase (optional integration) |
+| Deployment | Vercel, Render |
+| Version Control | Git, GitHub |
+
+## 🧠 How It Works
+
+1. The user searches for a city.
+2. AeroSage retrieves environmental information using its backend and environmental data sources.
+3. The application processes air quality information and presents understandable results.
+4. Google Gemini powers the AI environmental assistant.
+5. The platform provides practical suggestions to support informed everyday decisions.
+
+**Note:** Air quality information is based on environmental data sources and modelled data, not direct readings from personal or local physical sensors. AQI values are estimates using a CPCB-style approach and should not be treated as official CPCB measurements.
+
+## ⚙️ Run Locally
+
+### Prerequisites
+- Node.js
+- npm
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/sreshtha1804-code/AeroSage-AI.git
+```
+
+### 2. Open the project
+
+```bash
+cd AeroSage-AI
+```
+
+### 3. Install dependencies
+
+```bash
+npm ci
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file using the provided `.env.example` as a reference.
+
+Configure the required variables for your environment.
+
+Example:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+Configure backend secrets in the backend environment, including your Gemini API key. Refer to the project configuration for the exact variable names.
+
+**Never commit API keys, service keys, passwords, or private environment files to GitHub.**
+
+### 5. Start the application
+
+Follow the available scripts in `package.json` to start the frontend and backend.
+
+## 🔐 Security
+
+- API secrets should be stored in environment variables.
+- Backend services should validate allowed frontend origins.
+- Private credentials must never be exposed in frontend code or committed to the repository.
+
+## 🔮 Future Improvements
+
+- Integration with additional trusted environmental data sources.
+- More detailed location-based pollution insights.
+- Improved personalized health recommendations.
+- Enhanced predictive analytics.
+- More accessibility and regional-language support.
+
+## 🏆 Hackathon
+
+**Event:** PromptWars Virtual  
+**Platform:** Hack2Skill  
+**Challenge:** Challenge 6 – Urban Air Quality Assistant  
+**Powered by:** Hack2Skill and Google for Developers
+
+## 👩‍💻 Developer
+
+**Sreshtha Das**  
+B.Tech – Computer Science and Engineering
+
+- GitHub: https://github.com/sreshtha1804-code
 
 ---
 
-## Problem statement
+**AeroSage AI – Understand the Air. Protect Your Health. Make a Difference.** 🌍
 
-Urban air pollution (for example winter smog in Indian cities) is hard for ordinary people to act on: AQI numbers come without context, pollutant jargon is confusing, and advice rarely reflects who is at risk (children, older adults, outdoor workers). AeroSage AI turns air-quality data into plain-language, practical decisions.
-
-## Key features
-
-- **Air-quality dashboard** – city search, an _estimated_ CPCB-style AQI, six pollutants with units and sub-indices, a past-3-day trend and a 2-day forecast, and a "how was this calculated" panel.
-- **Data transparency** – every screen says whether data is a **model estimate** or **synthetic demo data**, shows the provider, city, model time and retrieval time, and keeps **observed (model) values and forecasts visually and textually separate**.
-- **Smart refresh** – automatic re-check every 15 minutes while the tab is visible, a manual _Refresh now_ button, last-updated and stale indicators, and request cancellation. The last valid reading is kept (and labelled **stale**) if the provider is temporarily unavailable.
-- **AI assistant (Google Gemini)** – answers using only what the dashboard shows. Replies are labelled **AI-generated by Gemini**; when Gemini is unavailable you get clearly labelled **basic guidance, not AI-generated**.
-- **Daily planner** – the cleanest forecast hours and tailored advice for everyone, children, older adults and outdoor workers.
-- **Indoor air**, **environmental-impact calculators** (editable assumptions) and **family profiles** with a printable safety report.
-- **Demo mode** – synthetic data, always labelled, used only when the user chooses it.
-
-## How the AQI is estimated
-
-The app computes an **estimated** Indian AQI following the CPCB National AQI method, from CAMS model data:
-
-| Pollutant         | Averaging used                    | Unit used for CPCB breakpoints |
-| ----------------- | --------------------------------- | ------------------------------ |
-| PM2.5, PM10       | 24-hour mean                      | µg/m³                          |
-| NO₂, SO₂          | 24-hour mean                      | µg/m³                          |
-| O₃                | highest 8-hour running mean in 24 h | µg/m³                        |
-| CO                | highest 8-hour running mean in 24 h | **mg/m³** (converted from µg/m³) |
-
-- A pollutant counts only when at least **16 of the last 24 hourly values** are valid (CPCB data-coverage rule); otherwise it is left out, never invented.
-- **Overall AQI = the highest sub-index.** It is reported only when a particulate (PM2.5 or PM10) sub-index exists. With three or more pollutants the basis is **full**; with fewer it is shown as **partial** and labelled so.
-- Units are **read from the provider response** and converted (mg/m³ → µg/m³); unsupported units (e.g. ppb) are rejected rather than guessed.
-- Results are always called **estimates**: inputs are model values, not station readings, and CPCB's NH₃ and Pb are not available. Official figures come from CPCB/SAFAR/state monitoring stations.
-- The open-ended "Severe" band's upper end follows the width of the previous band (this reproduces CPCB-style caps of 380 for PM2.5 and 510 for PM10); results are capped at 500.
-
-AeroSage AI is **not a medical or diagnostic tool**. Recommendations are general information; people with symptoms are told to consult a qualified professional.
-
-## Architecture
-
-```text
-Browser (React + Vite, Vercel)
-        │  fetch /api/*   (AbortController, timeouts)
-        ▼
-Express API (Render)  ── helmet · CORS allow-list · rate limiting · no-store · validated input
-        ├── routes/     health · aqi · chat · family        (thin HTTP layer)
-        ├── services/   openMeteo (retry+timeout) · airQualityService (cache, dedupe, stale-while-error)
-        │               gemini (exponential backoff, budget) · profileStore (Supabase)
-        └── domain/     aqi · units · airQualityParser · airQualityPayload · assistant · demo   (pure logic)
-```
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module responsibilities and design decisions.
-
-```text
-aerosage/
-├── server/            index.js · app.js (composition root) · config.js · constants.js · logger.js · errors.js
-│   ├── routes/ services/ domain/ middleware/ utils/
-├── src/
-│   ├── App.jsx        navigation shell, page registry, focus + live announcements
-│   ├── components/    pages and UI pieces (charts are lazy-loaded)
-│   ├── hooks/         useAqi · useAssistantChat · useFamilyProfiles · useNow
-│   └── lib/           aqi · time · api · assistantContext · chatHistory · impact · storage
-├── tests/             server/ · client/ · repo/   (unit, integration, component, accessibility, invariants)
-├── docs/ARCHITECTURE.md · CHANGELOG.md
-└── render.yaml · vercel.json · vite.config.js · eslint.config.js · .env.example
-```
-
-## Technologies
-
-React 18, Vite 6, Tailwind CSS, Recharts, Lucide · Node.js, Express 4, helmet, express-rate-limit · Google Gemini API · Open-Meteo APIs · Supabase (optional) · Vitest, Testing Library, axe-core, ESLint (with `jsx-a11y`), Prettier · Vercel + Render.
-
-## Local development
-
-Prerequisites: Node.js 18+ and npm to run the app. **Running the test suite needs Node.js 22.12+** (a Vitest 5 requirement; Vitest is dev-only and never runs on Vercel or Render).
-
-```bash
-npm install
-cp .env.example .env     # fill in your own values; never commit .env
-npm run server           # API on http://localhost:8787
-npm run dev              # frontend on http://localhost:5173 (proxies /api to the API)
-```
-
-### Environment variables
-
-| Variable               | Where    | Purpose                                                                                  |
-| ---------------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `GEMINI_API_KEY`       | backend  | Gemini key (server only). Without it, labelled fallback guidance is used                 |
-| `GEMINI_MODEL`         | backend  | Defaults to `gemini-2.5-flash`                                                           |
-| `PORT`                 | backend  | Defaults to `8787` (Render sets it)                                                      |
-| `NODE_ENV` / `RENDER`  | backend  | `NODE_ENV=production` **or** `RENDER=true` (set automatically by Render) marks production |
-| `CORS_ORIGIN`          | backend  | **Required in production** (the server refuses to start without it). Comma-separated frontend origins, e.g. your Vercel URL; scheme + host only. Empty is allowed only locally |
-| `SUPABASE_URL`         | backend  | Optional, enables cloud family profiles                                                  |
-| `SUPABASE_SERVICE_KEY` | backend  | Optional, server-side only                                                               |
-| `AQI_CACHE_TTL_MS`     | backend  | Optional fresh-cache lifetime, default 600000 (10 min)                                   |
-| `VITE_API_URL`         | frontend | API base URL on Vercel; leave unset locally                                              |
-
-Never put the Gemini or Supabase keys in frontend code or `VITE_*` variables.
-
-## API
-
-| Method | Endpoint                       | Description                                                                                 |
-| ------ | ------------------------------ | ------------------------------------------------------------------------------------------- |
-| GET    | `/api/health`                  | Status plus `features: { gemini, supabase }` (no secrets)                                   |
-| GET    | `/api/aqi?city=Kolkata`        | Estimated AQI, pollutants, units, sub-indices, hourly series. See below                     |
-| GET    | `/api/aqi?city=Kolkata&demo=1` | Synthetic demo data (`demo: true`)                                                          |
-| POST   | `/api/chat`                    | `{ message, history?, context?, profile? }` → `{ text, ai, source: "gemini"\|"fallback", note?, truncated? }` |
-| GET    | `/api/family`                  | List profiles (`enabled: false` when Supabase is not configured). Header `X-Device-Id: <uuid>` |
-| POST   | `/api/family`                  | `{ name, type }` + `X-Device-Id`; max 20 profiles per device                                |
-| DELETE | `/api/family/:id`              | Delete a profile (scoped to the `X-Device-Id` device)                                       |
-
-`/api/aqi` returns, among others: `dataType` (`model`\|`synthetic`), `provider`, `place` (with `timezone`), `current` (pollutants in µg/m³, `aqi`, `category`, `dominantPollutant`, `subIndices`, `observedAt` in city-local time and `observedAtUtc`), `units`, `aqiMeta` (`estimated`, `basis`, `pollutantsUsed`, `method`), `series` (hourly, `future` flags forecast hours), `nowIndex`, `fetchedAt`, and `stale`/`staleReason`/`staleAgeSeconds` when an older reading is served because the provider failed.
-
-The device ID travels in the `X-Device-Id` header, never in the URL. The older `?device=` query/body form is still accepted for frontends deployed before this change and is deprecated.
-
-Errors are always JSON (`{ error }`): `400` bad input, `404` unknown city/route, `413` body too large, `429` rate limited (120 req/min/IP; 15 chat messages/min/IP; health is exempt), `502` provider failure (with `canDemo: true`). Every API response, including `/api/health`, sends `Cache-Control: no-store`.
-
-## Reliability
-
-- **Open-Meteo:** 6 s per attempt, at most 2 attempts with exponential backoff for transient failures (network, timeout, HTTP 429/5xx), inside a hard **9 s budget per call** (each attempt is given only the time that is left). One `/api/aqi` request therefore takes at most about 18 s server-side. 4xx responses and malformed payloads are never retried; responses are strictly validated (timestamps, coordinates, units, negative values, and that the provider's "current" time lies inside its own hourly data).
-- **Caching, dedupe and outages:** results are cached 10 minutes, identical concurrent requests share one provider call, geocoding is remembered for a day, and a failed refresh serves the last good reading for up to 6 hours, flagged `stale`. After a failure a **30 s cooldown** answers from the last good reading (or the same error) instead of calling the struggling provider again for every request.
-- **Gemini:** 15 s per attempt, up to 3 attempts, exponential backoff (500 ms → 1 s, honouring `Retry-After`) inside a **true 40 s total budget** (the last attempt is shortened to what remains), reply-length bounding, and a labelled fallback for every failure mode.
-- **Browser:** requests time out after 45 s (60 s for the assistant), implemented without `AbortSignal.timeout`/`AbortSignal.any` so it works in older browsers; timers and abort listeners are always released, and a superseded or cancelled request is ignored. The generous limit tolerates a free-tier Render service waking up.
-
-## Security
-
-Server-side secrets only; the Gemini key is sent in a header and never logged; a redacting logger; helmet headers; a **fail-closed CORS policy** (in production the server refuses to start without valid `CORS_ORIGIN` entries, wildcards are rejected, and even if validation were bypassed cross-origin access is denied); a 100 kB body limit; strict whitelisting of everything sent to the AI prompt (including family names) with prompt-injection resistance; UUID validation before any Supabase query; per-IP rate limits; JSON-only errors without stack traces; `no-store` on all API responses. The Vercel frontend ships an enforced **Content-Security-Policy** (`script-src 'self'`, `connect-src` limited to the API origin, `frame-ancestors 'none'`) plus HSTS and other hardening headers. `npm audit` reports 0 vulnerabilities.
-
-## Family-profile privacy
-
-Profiles are keyed by an **anonymous device ID**: a random version-4 UUID generated in the browser with `crypto.getRandomValues` and stored in `localStorage`. It works like a bearer secret (122 bits, not guessable), so it is sent only in the `X-Device-Id` header (never in a URL, where it would reach access logs and browser history). The server validates it as a UUID before it touches any query, scopes every read, write and delete to it (knowing a profile ID is not enough), returns only `id`, `name` and `type`, and talks to Supabase with a service key that never leaves the server (row-level security is enabled with no public policies). The form suggests nicknames instead of real names.
-
-Limits and recommended next steps: the ID is not tied to an account, so anyone who obtains it can read or delete that device's profiles, and clearing browser storage orphans them. For stronger guarantees, add Supabase Auth (or hash device IDs with a server-side secret, with a migration for existing rows) and an "erase my data" endpoint.
-
-## Testing
-
-```bash
-npm test                # all tests (server + client + repository invariants)
-npm run test:server     # backend only
-npm run test:client     # frontend only
-npm run test:repo       # security / deployment / accessibility configuration invariants
-npm run test:coverage   # with coverage
-npm run lint            # ESLint (complexity, a11y, no-console, …)
-npm run typecheck       # strict TypeScript checking of the JSDoc-typed logic modules
-npm run format:check    # Prettier
-npm run check           # lint + format + tests + production build
-```
-
-Tests never call real services and need no keys: Open-Meteo, Gemini and Supabase are mocked through an injectable `fetch`. They cover every CPCB breakpoint for all six pollutants, unit conversion, averaging/coverage rules, response validation, geocoding, retry/backoff/timeouts, caching, request de-duplication, stale-while-error, Gemini success/failure/fallback, prompt sanitising, rate limiting, CORS, hostile input, the React user journeys (search, refresh, stale, chat, family, calculators), time-zone independence (six zones, including a DST-change day), and an **axe-core scan of every page and key state**. Colour contrast is verified by calculation against the palette because jsdom has no rendering engine.
-
-## Accessibility
-
-Targets WCAG 2.2 AA: skip link and landmarks, one `h1` per page that receives focus on navigation, updated page titles, polite live-region announcements (only for user-initiated updates), labelled form controls with errors linked via `aria-describedby`, visible focus indicators, 4.5:1 text contrast, AQI conveyed by text and category list (never colour alone), observed vs forecast distinguished by line style **and** text, chart text alternatives plus data tables, `prefers-reduced-motion` support and adequate touch targets. Automated checks cannot replace manual testing with a screen reader.
-
-## Deployment
-
-**Frontend – Vercel:** framework Vite, build `npm run build`, output `dist`, `VITE_API_URL=https://aerosage-api.onrender.com`. `vercel.json` sets the security headers and CSP (see _Known limitations_ about the CSP's API origin).
-
-**Backend – Render:** `render.yaml` defines the service (Node 20, build `npm install`, start `npm start`, health check `/api/health`). Set `GEMINI_API_KEY`, **`CORS_ORIGIN=https://aerosageai-six.vercel.app` (mandatory: without it the new version fails to start and Render keeps serving the previous one)**, and optionally the Supabase variables. Pushing to `main` redeploys both services.
-
-## Known limitations
-
-- AQI is an estimate from model data; it can differ from official station readings and omits NH₃ and Pb.
-- Anonymous device IDs are not account-based authentication (see _Family-profile privacy_).
-- The CSP in `vercel.json` hard-codes `https://aerosage-api.onrender.com` in `connect-src`: if you change the API domain, update it.
-- Render's free tier sleeps when idle, so the first request can take several seconds.
-- The cache, failure cooldown, in-flight de-duplication and rate limiter are in memory, per instance.
-- Emission and cost factors in the calculators are editable placeholders, not official figures.
-- Not manually tested with real screen readers, real browsers or physical devices; live Open-Meteo and Gemini behaviour was not exercised against the real services in development.
-
-## License
-
-No open-source license has been specified; all rights reserved by the project owner.
+*Built to turn environmental information into meaningful everyday action.*
