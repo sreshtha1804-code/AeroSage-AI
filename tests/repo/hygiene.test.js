@@ -151,8 +151,12 @@ describe('Render deployment compatibility', () => {
       ].sort(),
     );
   });
+  it('the blueprint declares CORS_ORIGIN (required in production) as a dashboard-managed value, never hard-coded', () => {
+    expect(blueprint).toMatch(/key: CORS_ORIGIN\s+sync: false/);
+    expect(read('.env.example')).toMatch(/REQUIRED IN PRODUCTION/);
+  });
   it('is version 3 and keeps the project identity', () => {
-    expect(pkg.version).toBe('3.0.0');
+    expect(pkg.version).toBe('3.0.1');
     expect(read('README.md')).toMatch(/AeroSage AI/);
     expect(read('README.md')).toMatch(/Smart Environmental Health Assistant/);
   });
@@ -190,5 +194,52 @@ describe('accessibility and responsive contracts (static)', () => {
     );
     // 2-column grids of compact tiles/inputs are intentional; anything wider must be responsive.
     expect(multiColumn.filter((c) => /grid-cols-[3-9]/.test(c))).toEqual([]);
+  });
+});
+
+describe('quality gates are wired into scripts and CI', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const ci = read('.github/workflows/ci.yml');
+  const tsconfig = JSON.parse(read('tsconfig.json'));
+
+  it('npm run check runs lint, typecheck, formatting, tests and the build', () => {
+    for (const step of ['lint', 'typecheck', 'format:check', 'npm test', 'build'])
+      expect(pkg.scripts.check).toContain(step);
+  });
+  it('CI runs every gate, including type-checking and the high-severity audit', () => {
+    for (const step of [
+      'npm ci',
+      'npm run lint',
+      'npm run typecheck',
+      'npm run format:check',
+      'npm run test:coverage',
+      'npm run build',
+      'npm audit --audit-level=high',
+    ]) {
+      expect(ci).toContain(step);
+    }
+  });
+  it('type-checking is strict and covers the pure logic and service modules', () => {
+    expect(tsconfig.compilerOptions).toMatchObject({ checkJs: true, strict: true, noEmit: true });
+    for (const path of [
+      'server/domain/**/*.js',
+      'server/services/**/*.js',
+      'server/utils/**/*.js',
+      'src/lib/**/*.js',
+    ]) {
+      expect(tsconfig.include).toContain(path);
+    }
+  });
+  it('ESLint enforces the structural limits', () => {
+    const config = read('eslint.config.js');
+    for (const rule of [
+      'complexity',
+      'max-depth',
+      'max-params',
+      'no-console',
+      "curly: ['error', 'all']",
+      'eqeqeq',
+    ])
+      expect(config).toContain(rule);
   });
 });

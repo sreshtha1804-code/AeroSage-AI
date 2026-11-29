@@ -44,6 +44,7 @@ const numberOrNull = (value) => {
 
 const HOURS_IN_DAY = 24;
 const MAX_BEST_HOURS = 3;
+/** @type {string[]} */
 const KNOWN_POLLUTANT_LABELS = Object.values(POLLUTANT_LABELS);
 
 /** Up to three distinct whole hours (0-23), e.g. the cleanest hours suggested by the planner. */

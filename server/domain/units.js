@@ -12,7 +12,10 @@ export const normalizeUnit = (unit) =>
 const TO_MICROGRAMS = { 'ug/m3': 1, 'mg/m3': 1000 };
 
 /** @returns {boolean} whether `unit` is a mass concentration we can convert. */
-export const isSupportedUnit = (unit) => normalizeUnit(unit) in TO_MICROGRAMS;
+export const isSupportedUnit = (unit) => {
+  const key = normalizeUnit(unit);
+  return key !== null && key in TO_MICROGRAMS;
+};
 
 /**
  * Convert a concentration to µg/m³. Returns null for missing values or unsupported units

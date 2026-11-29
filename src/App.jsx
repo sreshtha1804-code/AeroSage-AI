@@ -82,7 +82,7 @@ function NavBar({ page, onNavigate }) {
           <span className="bg-gradient-to-r from-teal-400 to-leaf bg-clip-text text-transparent">
             AeroSage AI
           </span>
-          <span className="sr-only">home</span>
+          <span className="sr-only"> home</span>
         </button>
         {Object.entries(PAGES).map(([id, { label, icon: Icon }]) => (
           <button

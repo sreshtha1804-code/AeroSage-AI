@@ -35,7 +35,7 @@ export function useFamilyProfiles() {
     async (name, type) => {
       if (cloudEnabled) {
         try {
-          const { item } = await createFamilyMember({ device: deviceId, name, type });
+          const { item } = await createFamilyMember(deviceId, { name, type });
           if (item) {
             setMembers((current) => [...current, item]);
             return;

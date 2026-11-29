@@ -7,6 +7,7 @@ export const hourOf = (localTime) => Number(localTime.slice(11, 13));
 
 const toUtcDate = (localTime) => new Date(`${localTime.slice(0, 16)}:00Z`);
 
+/** @type {Intl.DateTimeFormatOptions} */
 const MODEL_TIME_FORMAT = {
   timeZone: 'UTC',
   day: 'numeric',
@@ -14,6 +15,7 @@ const MODEL_TIME_FORMAT = {
   hour: 'numeric',
   minute: '2-digit',
 };
+/** @type {Intl.DateTimeFormatOptions} */
 const CHART_LABEL_FORMAT = { timeZone: 'UTC', day: 'numeric', month: 'short', hour: 'numeric' };
 
 /** "24 Nov, 2:15 pm" for a city-local timestamp, without any time-zone conversion. */

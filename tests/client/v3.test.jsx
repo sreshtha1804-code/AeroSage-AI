@@ -110,7 +110,9 @@ describe('manual refresh and stale data', () => {
       ).toBeInTheDocument(),
     );
     expect(countCalls(f, '/api/aqi')).toBe(2);
-    expect(screen.getByText(/Air quality for Kolkata: AQI 120, Moderate/)).toBeInTheDocument(); // announced for manual refresh
+    expect(
+      screen.getByText(/Air quality for Kolkata: estimated AQI 120, Moderate/),
+    ).toBeInTheDocument(); // announced for manual refresh
   });
 
   it('keeps the last reading visible and labels it stale when a refresh fails', async () => {

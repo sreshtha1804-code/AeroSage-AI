@@ -1,4 +1,5 @@
 import { API_TIMEOUT_MS, CHAT_TIMEOUT_MS } from '../constants.js';
+import { createRequestSignal } from './abort.js';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
@@ -11,42 +12,35 @@ export class ApiError extends Error {
   }
 }
 
-/** Abort when any of the signals fires (AbortSignal.any is missing in older browsers). */
-const anySignal = (signals) => {
-  if (typeof AbortSignal.any === 'function') {
-    return AbortSignal.any(signals);
-  }
-  const controller = new AbortController();
-  for (const signal of signals) {
-    if (signal.aborted) {
-      controller.abort(signal.reason);
-    } else {
-      signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+/**
+ * One JSON request with a timeout and optional caller cancellation. The timer and listeners are always
+ * released when the request settles.
+ * @param {string} path
+ * @param {{ method?: string, body?: object, headers?: Record<string, string>, signal?: AbortSignal, timeoutMs?: number }} [options]
+ */
+const request = async (
+  path,
+  { method = 'GET', body, headers, signal, timeoutMs = API_TIMEOUT_MS } = {},
+) => {
+  const { signal: requestSignal, dispose } = createRequestSignal({ external: signal, timeoutMs });
+  try {
+    const response = await fetch(API_BASE_URL + path, {
+      method,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: requestSignal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new ApiError(data, response.status);
     }
+    return data;
+  } finally {
+    dispose();
   }
-  return controller.signal;
 };
 
-const timeoutSignal = (ms) =>
-  typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(ms)
-    : new AbortController().signal;
-
-const request = async (path, { method = 'GET', body, signal, timeoutMs = API_TIMEOUT_MS } = {}) => {
-  const timeout = timeoutSignal(timeoutMs);
-  const response = await fetch(API_BASE_URL + path, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    signal: signal ? anySignal([signal, timeout]) : timeout,
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new ApiError(data, response.status);
-  }
-  return data;
-};
-
+/** @param {string} city @param {{ demo?: boolean, signal?: AbortSignal }} [options] */
 export const fetchAirQuality = (city, { demo = false, signal } = {}) =>
   request(`/api/aqi?city=${encodeURIComponent(city)}${demo ? '&demo=1' : ''}`, { signal });
 
@@ -54,13 +48,21 @@ export const fetchAirQuality = (city, { demo = false, signal } = {}) =>
 export const sendChat = (payload) =>
   request('/api/chat', { method: 'POST', body: payload, timeoutMs: CHAT_TIMEOUT_MS });
 
-export const getFamily = (deviceId) =>
-  request(`/api/family?device=${encodeURIComponent(deviceId)}`);
-export const createFamilyMember = (payload) =>
-  request('/api/family', { method: 'POST', body: payload });
+// The anonymous device ID acts as a bearer secret, so it travels in a header and never in the URL
+// (URLs end up in access logs and browser history).
+const deviceHeaders = (deviceId) => ({ 'X-Device-Id': deviceId });
+
+export const getFamily = (deviceId) => request('/api/family', { headers: deviceHeaders(deviceId) });
+export const createFamilyMember = (deviceId, { name, type }) =>
+  request('/api/family', {
+    method: 'POST',
+    body: { name, type },
+    headers: deviceHeaders(deviceId),
+  });
 export const deleteFamilyMember = (id, deviceId) =>
-  request(`/api/family/${encodeURIComponent(id)}?device=${encodeURIComponent(deviceId)}`, {
+  request(`/api/family/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    headers: deviceHeaders(deviceId),
   });
 
 /** Human-readable message for any error thrown by the helpers above. */

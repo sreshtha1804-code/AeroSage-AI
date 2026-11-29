@@ -104,7 +104,14 @@ export const toNumber = (value) => {
   return null;
 };
 
-/** Linear-interpolated sub-index for one concentration; capped at the last band (500). */
+/** Decimal places kept when removing floating-point noise before the final rounding. */
+const ROUNDING_PRECISION = 6;
+
+/**
+ * Linear-interpolated sub-index for one concentration; capped at the last band (500).
+ * Multiplying before dividing and snapping binary floating-point noise (e.g. 8.499999999999998 for an
+ * exact 8.5) keeps ties rounding half-up, as CPCB's "nearest integer" requires.
+ */
 export const subIndex = (concentration, table) => {
   const value = toNumber(concentration);
   if (value === null || value < 0) {
@@ -114,7 +121,8 @@ export const subIndex = (concentration, table) => {
   const band = table.find((row) => value <= row[1]) ?? table[table.length - 1];
   const [low, high, indexLow, indexHigh] = band;
   const clamped = Math.max(low, Math.min(value, high));
-  return Math.round(((indexHigh - indexLow) / (high - low)) * (clamped - low) + indexLow);
+  const interpolated = indexLow + ((indexHigh - indexLow) * (clamped - low)) / (high - low);
+  return Math.round(Number(interpolated.toFixed(ROUNDING_PRECISION)));
 };
 
 export const categoryFor = (aqi) => {
@@ -172,7 +180,7 @@ export const maxEightHourMean = (values, endIndex) => {
   let best = null;
   for (let end = Math.max(0, endIndex - AVERAGING.dailyWindowHours + 1); end <= endIndex; end++) {
     const { mean, count } = meanOf(windowEndingAt(values, end, AVERAGING.eightHourWindow));
-    if (count >= AVERAGING.eightHourMinSamples && (best === null || mean > best)) {
+    if (mean !== null && count >= AVERAGING.eightHourMinSamples && (best === null || mean > best)) {
       best = mean;
     }
   }
@@ -204,16 +212,23 @@ export const pollutantSubIndex = (pollutant, micrograms) => {
  *   `full`: at least three pollutants including a PM. `partial`: a PM plus fewer than three pollutants.
  */
 export const combineSubIndices = (subIndices) => {
-  const available = POLLUTANTS.filter((key) => Number.isFinite(subIndices[key]));
-  const hasParticulate = available.some((key) => PARTICULATES.includes(key));
-  if (!hasParticulate) {
+  /** @type {Array<{ key: string, value: number }>} */
+  const available = [];
+  for (const key of POLLUTANTS) {
+    const value = subIndices[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      available.push({ key, value });
+    }
+  }
+  if (!available.some(({ key }) => PARTICULATES.includes(key))) {
     return { aqi: null, dominant: null, pollutantsUsed: available.length, basis: 'unavailable' };
   }
 
-  const dominant = available.reduce((top, key) => (subIndices[key] > subIndices[top] ? key : top));
+  // The highest sub-index wins; on a tie the earlier pollutant (PM2.5 before PM10, ...) is kept.
+  const top = available.reduce((best, item) => (item.value > best.value ? item : best));
   return {
-    aqi: subIndices[dominant],
-    dominant,
+    aqi: top.value,
+    dominant: top.key,
     pollutantsUsed: available.length,
     basis: available.length >= MIN_POLLUTANTS_FOR_FULL_AQI ? 'full' : 'partial',
   };
@@ -244,15 +259,15 @@ export const buildAqiSeries = (times, hourly, nowIndex) =>
     return { t: time, pm25: round('pm25'), pm10: round('pm10'), aqi, future: index > nowIndex };
   });
 
-/** Index of the hourly slot that matches the provider's "current" timestamp. */
+/**
+ * Index of the hourly slot containing the provider's "current" timestamp, or null when there is none
+ * (missing/malformed time, or a time outside the hourly range). Callers must treat null as invalid data:
+ * guessing a slot would label some other hour as "now".
+ */
 export const findNowIndex = (times, currentTime) => {
   if (typeof currentTime !== 'string') {
-    return 0;
+    return null;
   }
-  const exact = times.indexOf(`${currentTime.slice(0, 13)}:00`);
-  if (exact >= 0) {
-    return exact;
-  }
-  const next = times.findIndex((time) => time >= currentTime);
-  return next >= 0 ? next : 0;
+  const index = times.indexOf(`${currentTime.slice(0, 13)}:00`);
+  return index >= 0 ? index : null;
 };

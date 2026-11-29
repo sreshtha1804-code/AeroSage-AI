@@ -16,6 +16,9 @@ const TrendChart = lazy(() =>
 export default function Dash({ airQuality, aqiState, citySearch }) {
   const { current, place } = airQuality;
   const { loading, refreshing, isStale, dataAgeMs, error, refresh, load } = aqiState;
+  // Only a problem with what the user typed (blank or unknown city) makes the field invalid.
+  const fieldError = error?.kind === 'input' ? error.message : null;
+  const serviceError = error && !fieldError ? error.message : null;
   const chartData = useMemo(
     () => toTrendChartData(airQuality.series, airQuality.nowIndex),
     [airQuality],
@@ -32,9 +35,14 @@ export default function Dash({ airQuality, aqiState, citySearch }) {
         onSubmit={() => load(citySearch.city)}
         submitLabel="Search"
         busy={loading}
-        error={error?.message}
+        error={fieldError}
         className="flex flex-wrap items-end gap-2"
       />
+      {serviceError && (
+        <p role="alert" className="rounded-xl bg-amber-400/20 p-3 text-sm text-amber-100">
+          {serviceError}
+        </p>
+      )}
       {error?.canDemo && (
         <p className="text-sm">
           <button className="underline" onClick={() => load(citySearch.city, true)}>

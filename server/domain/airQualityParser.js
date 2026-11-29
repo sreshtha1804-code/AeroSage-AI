@@ -1,4 +1,5 @@
 import { UpstreamError } from '../errors.js';
+import { findNowIndex } from './aqi.js';
 import { isSupportedUnit, normalizeUnit, toMicrogramsPerM3 } from './units.js';
 
 /** Open-Meteo field name for each pollutant key used inside the application. */
@@ -71,8 +72,11 @@ const assertValidStructure = (raw) => {
 
 /** Hourly series, current values and display unit for every pollutant. */
 const parsePollutants = (raw, length) => {
+  /** @type {Record<string, Array<number | null>>} */
   const hourly = {};
+  /** @type {Record<string, number | null>} */
   const current = {};
+  /** @type {Record<string, string>} */
   const units = {};
   for (const [key, field] of Object.entries(PROVIDER_FIELDS)) {
     const hourlyUnit = raw.hourly_units?.[field] ?? DOCUMENTED_UNIT;
@@ -91,14 +95,21 @@ const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
 /**
  * Validate an Open-Meteo air-quality response and normalise it.
  * @returns {{ times: string[], hourly: Record<string, Array<number|null>>, current: Record<string, number|null>,
- *   currentTime: string, timezone: string|null, utcOffsetSeconds: number|null, units: Record<string, string> }}
- * @throws {UpstreamError} with code `invalid_response` when the structure cannot be trusted.
+ *   currentTime: string, nowIndex: number, timezone: string|null, utcOffsetSeconds: number|null,
+ *   units: Record<string, string> }} `nowIndex` is the hourly slot that contains the current time.
+ * @throws {UpstreamError} with code `invalid_response` when the structure cannot be trusted, including
+ *   when the current time does not fall inside the hourly data.
  */
 export const parseAirQuality = (raw) => {
   assertValidStructure(raw);
   const times = raw.hourly.time;
+  const nowIndex = findNowIndex(times, raw.current.time);
+  if (nowIndex === null) {
+    throw invalid('The current time is outside the hourly data.');
+  }
   return {
     times,
+    nowIndex,
     ...parsePollutants(raw, times.length),
     currentTime: raw.current.time,
     timezone: typeof raw.timezone === 'string' ? raw.timezone : null,

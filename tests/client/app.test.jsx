@@ -78,7 +78,7 @@ describe('air quality dashboard', () => {
       .getAllByRole('status')
       .map((n) => n.textContent)
       .join(' ');
-    expect(live).toMatch(/Air quality for Kolkata: AQI 232, Poor/);
+    expect(live).toMatch(/Air quality for Kolkata: estimated AQI 232, Poor/);
     expect(document.title).toMatch(/Air Quality – AeroSage AI/);
   });
 
@@ -372,7 +372,7 @@ describe('family profiles', () => {
     };
     const { u } = await openFamily(routes);
     expect(await screen.findByText('Asha')).toBeInTheDocument();
-    expect(screen.getByText(/sync to your cloud profile/)).toBeInTheDocument();
+    expect(screen.getByText(/stored in the cloud/)).toBeInTheDocument();
     await u.type(screen.getByLabelText('Family member name'), 'Local');
     await u.click(screen.getByRole('button', { name: 'Add member' }));
     expect(await screen.findByText('Local')).toBeInTheDocument();

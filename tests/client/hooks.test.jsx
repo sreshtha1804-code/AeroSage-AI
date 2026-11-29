@@ -25,7 +25,7 @@ describe('useAqi: loading', () => {
     expect(result.current.data.place.name).toBe('Kolkata');
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
-    expect(result.current.announcement).toBe('Air quality for Kolkata: AQI 232, Poor');
+    expect(result.current.announcement).toBe('Air quality for Kolkata: estimated AQI 232, Poor');
   });
 
   it('announces "unavailable" instead of inventing a number', async () => {
@@ -33,7 +33,7 @@ describe('useAqi: loading', () => {
     const { result } = renderHook(() => useAqi());
     await act(() => result.current.load());
     expect(result.current.announcement).toBe(
-      'Air quality for Kolkata: AQI unavailable, Unavailable',
+      'Air quality for Kolkata: estimated AQI unavailable, Unavailable',
     );
   });
 
@@ -42,14 +42,21 @@ describe('useAqi: loading', () => {
     const { result } = renderHook(() => useAqi({ initialCity: '  ' }));
     await act(() => result.current.load());
     expect(f).not.toHaveBeenCalled();
-    expect(result.current.error.message).toMatch(/city name/);
+    expect(result.current.error).toMatchObject({
+      kind: 'input',
+      message: expect.stringMatching(/city name/),
+    });
   });
 
   it('offers demo mode only when the server says so, or when unreachable', async () => {
     const { result } = renderHook(() => useAqi({ initialCity: 'X' }));
     mockFetch({ '/api/aqi': json({ error: 'Could not find "X".' }, 404) });
     await act(() => result.current.load());
-    expect(result.current.error).toEqual({ message: 'Could not find "X".', canDemo: false });
+    expect(result.current.error).toEqual({
+      message: 'Could not find "X".',
+      kind: 'input',
+      canDemo: false,
+    });
     expect(result.current.announcement).toMatch(/^Error: Could not find/);
     mockFetch({ '/api/aqi': json({ error: 'down', canDemo: true }, 502) });
     await act(() => result.current.load());
@@ -121,7 +128,9 @@ describe('useAqi: refresh, stale data and staleness', () => {
     await act(() => result.current.refresh());
     expect(result.current.announcement).toBe(afterLoad);
     await act(() => result.current.refresh({ manual: true }));
-    expect(result.current.announcement).toBe('Air quality for Kolkata: AQI 120, Moderate');
+    expect(result.current.announcement).toBe(
+      'Air quality for Kolkata: estimated AQI 120, Moderate',
+    );
   });
 
   it('refresh does nothing before the first load and for demo data', async () => {

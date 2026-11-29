@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node", "vite/client"],
+    "skipLibCheck": true,
+    "noImplicitAny": false
+  },
+  "include": [
+    "server/constants.js",
+    "server/errors.js",
+    "server/config.js",
+    "server/domain/**/*.js",
+    "server/utils/**/*.js",
+    "server/services/**/*.js",
+    "src/lib/**/*.js",
+    "src/constants.js"
+  ]
+}

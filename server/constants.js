@@ -20,7 +20,13 @@ export const REQUEST_LIMITS = Object.freeze({
 });
 
 export const TIMEOUTS_MS = Object.freeze({
-  openMeteo: 8 * SECOND,
+  /** Per attempt; also capped by what is left of `openMeteoCallBudget`. */
+  openMeteo: 6 * SECOND,
+  /**
+   * Hard cap for one provider call including retries and waits. Geocoding + air quality are two calls, so
+   * one /api/aqi request takes at most about 18 s, comfortably inside the browser's timeout.
+   */
+  openMeteoCallBudget: 9 * SECOND,
   gemini: 15 * SECOND,
   geminiTotalBudget: 40 * SECOND,
   supabase: 10 * SECOND,
@@ -36,6 +42,11 @@ export const AIR_QUALITY_CACHE = Object.freeze({
   freshMs: 10 * MINUTE,
   staleMs: 6 * HOUR,
   maxEntries: 100,
+  /**
+   * After a failed provider call, answer from the last good reading (or the same error) for this long
+   * instead of calling the struggling provider again for every request.
+   */
+  failureCooldownMs: 30 * SECOND,
 });
 
 export const RATE_LIMITS = Object.freeze({
@@ -49,6 +60,8 @@ export const GEMINI = Object.freeze({
   maxOutputTokens: 2048,
   maxReplyChars: 4000,
   maxRetryAfterMs: 5 * SECOND,
+  /** Do not start another attempt with less than this left in the total budget. */
+  minAttemptMs: SECOND,
 });
 
 /** Averaging rules that CPCB applies before an AQI may be reported. */

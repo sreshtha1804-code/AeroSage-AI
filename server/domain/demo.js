@@ -51,7 +51,7 @@ export function buildDemoData(city, now = new Date()) {
       aqi,
       category: categoryFor(aqi),
       dominantPollutant: evaluation.dominant,
-      dominantPollutantLabel: POLLUTANT_LABELS[evaluation.dominant],
+      dominantPollutantLabel: evaluation.dominant ? POLLUTANT_LABELS[evaluation.dominant] : null,
       subIndices: {},
       observedAt: series[nowIndex].t,
       observedAtUtc: `${series[nowIndex].t}:00.000Z`,

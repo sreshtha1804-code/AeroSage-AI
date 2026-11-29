@@ -99,8 +99,8 @@ npm run dev              # frontend on http://localhost:5173 (proxies /api to th
 | `GEMINI_API_KEY`       | backend  | Gemini key (server only). Without it, labelled fallback guidance is used                 |
 | `GEMINI_MODEL`         | backend  | Defaults to `gemini-2.5-flash`                                                           |
 | `PORT`                 | backend  | Defaults to `8787` (Render sets it)                                                      |
-| `NODE_ENV`             | backend  | `production` on the host: enables a startup warning if `CORS_ORIGIN` is unset            |
-| `CORS_ORIGIN`          | backend  | Comma-separated allowed origins, e.g. your Vercel URL. Empty = allow any (local dev only) |
+| `NODE_ENV` / `RENDER`  | backend  | `NODE_ENV=production` **or** `RENDER=true` (set automatically by Render) marks production |
+| `CORS_ORIGIN`          | backend  | **Required in production** (the server refuses to start without it). Comma-separated frontend origins, e.g. your Vercel URL; scheme + host only. Empty is allowed only locally |
 | `SUPABASE_URL`         | backend  | Optional, enables cloud family profiles                                                  |
 | `SUPABASE_SERVICE_KEY` | backend  | Optional, server-side only                                                               |
 | `AQI_CACHE_TTL_MS`     | backend  | Optional fresh-cache lifetime, default 600000 (10 min)                                   |
@@ -116,23 +116,32 @@ Never put the Gemini or Supabase keys in frontend code or `VITE_*` variables.
 | GET    | `/api/aqi?city=Kolkata`        | Estimated AQI, pollutants, units, sub-indices, hourly series. See below                     |
 | GET    | `/api/aqi?city=Kolkata&demo=1` | Synthetic demo data (`demo: true`)                                                          |
 | POST   | `/api/chat`                    | `{ message, history?, context?, profile? }` → `{ text, ai, source: "gemini"\|"fallback", note?, truncated? }` |
-| GET    | `/api/family?device=UUID`      | List profiles (`enabled: false` when Supabase is not configured)                            |
-| POST   | `/api/family`                  | `{ device, name, type }`, max 20 profiles per device                                        |
-| DELETE | `/api/family/:id?device=UUID`  | Delete a profile                                                                            |
+| GET    | `/api/family`                  | List profiles (`enabled: false` when Supabase is not configured). Header `X-Device-Id: <uuid>` |
+| POST   | `/api/family`                  | `{ name, type }` + `X-Device-Id`; max 20 profiles per device                                |
+| DELETE | `/api/family/:id`              | Delete a profile (scoped to the `X-Device-Id` device)                                       |
 
 `/api/aqi` returns, among others: `dataType` (`model`\|`synthetic`), `provider`, `place` (with `timezone`), `current` (pollutants in µg/m³, `aqi`, `category`, `dominantPollutant`, `subIndices`, `observedAt` in city-local time and `observedAtUtc`), `units`, `aqiMeta` (`estimated`, `basis`, `pollutantsUsed`, `method`), `series` (hourly, `future` flags forecast hours), `nowIndex`, `fetchedAt`, and `stale`/`staleReason`/`staleAgeSeconds` when an older reading is served because the provider failed.
 
-Errors are always JSON (`{ error }`): `400` bad input, `404` unknown city/route, `413` body too large, `429` rate limited (120 req/min/IP; 15 chat messages/min/IP; health is exempt), `502` provider failure (with `canDemo: true`). All API responses send `Cache-Control: no-store`.
+The device ID travels in the `X-Device-Id` header, never in the URL. The older `?device=` query/body form is still accepted for frontends deployed before this change and is deprecated.
+
+Errors are always JSON (`{ error }`): `400` bad input, `404` unknown city/route, `413` body too large, `429` rate limited (120 req/min/IP; 15 chat messages/min/IP; health is exempt), `502` provider failure (with `canDemo: true`). Every API response, including `/api/health`, sends `Cache-Control: no-store`.
 
 ## Reliability
 
-- **Open-Meteo:** 8 s timeout per request, up to 2 attempts with exponential backoff for transient failures (network, timeout, HTTP 429/5xx); never retries 4xx or malformed payloads. Responses are strictly validated (timestamps, coordinates, units, negative values).
-- **Caching & dedupe:** results are cached 10 minutes, identical concurrent requests share one provider call, geocoding results are remembered for a day, and a failed refresh serves the last good reading for up to 6 hours, flagged `stale`.
-- **Gemini:** 15 s timeout, up to 3 attempts, exponential backoff (500 ms → 1 s, honouring `Retry-After`), a 40 s total budget, reply length bounding, and a labelled fallback for every failure mode.
+- **Open-Meteo:** 6 s per attempt, at most 2 attempts with exponential backoff for transient failures (network, timeout, HTTP 429/5xx), inside a hard **9 s budget per call** (each attempt is given only the time that is left). One `/api/aqi` request therefore takes at most about 18 s server-side. 4xx responses and malformed payloads are never retried; responses are strictly validated (timestamps, coordinates, units, negative values, and that the provider's "current" time lies inside its own hourly data).
+- **Caching, dedupe and outages:** results are cached 10 minutes, identical concurrent requests share one provider call, geocoding is remembered for a day, and a failed refresh serves the last good reading for up to 6 hours, flagged `stale`. After a failure a **30 s cooldown** answers from the last good reading (or the same error) instead of calling the struggling provider again for every request.
+- **Gemini:** 15 s per attempt, up to 3 attempts, exponential backoff (500 ms → 1 s, honouring `Retry-After`) inside a **true 40 s total budget** (the last attempt is shortened to what remains), reply-length bounding, and a labelled fallback for every failure mode.
+- **Browser:** requests time out after 45 s (60 s for the assistant), implemented without `AbortSignal.timeout`/`AbortSignal.any` so it works in older browsers; timers and abort listeners are always released, and a superseded or cancelled request is ignored. The generous limit tolerates a free-tier Render service waking up.
 
 ## Security
 
-Server-side secrets only; Gemini key sent in a header and never logged; a redacting logger; helmet headers; CORS allow-list; 100 kB body limit; strict whitelisting of everything sent to the AI prompt (including family names) with prompt-injection resistance; UUID validation before any Supabase query; per-IP rate limits; JSON-only errors without stack traces; `no-store` on API responses. The Vercel frontend ships an enforced **Content-Security-Policy** (`script-src 'self'`, `connect-src` limited to the API origin, `frame-ancestors 'none'`) plus HSTS and other hardening headers. `npm audit` reports 0 vulnerabilities.
+Server-side secrets only; the Gemini key is sent in a header and never logged; a redacting logger; helmet headers; a **fail-closed CORS policy** (in production the server refuses to start without valid `CORS_ORIGIN` entries, wildcards are rejected, and even if validation were bypassed cross-origin access is denied); a 100 kB body limit; strict whitelisting of everything sent to the AI prompt (including family names) with prompt-injection resistance; UUID validation before any Supabase query; per-IP rate limits; JSON-only errors without stack traces; `no-store` on all API responses. The Vercel frontend ships an enforced **Content-Security-Policy** (`script-src 'self'`, `connect-src` limited to the API origin, `frame-ancestors 'none'`) plus HSTS and other hardening headers. `npm audit` reports 0 vulnerabilities.
+
+## Family-profile privacy
+
+Profiles are keyed by an **anonymous device ID**: a random version-4 UUID generated in the browser with `crypto.getRandomValues` and stored in `localStorage`. It works like a bearer secret (122 bits, not guessable), so it is sent only in the `X-Device-Id` header (never in a URL, where it would reach access logs and browser history). The server validates it as a UUID before it touches any query, scopes every read, write and delete to it (knowing a profile ID is not enough), returns only `id`, `name` and `type`, and talks to Supabase with a service key that never leaves the server (row-level security is enabled with no public policies). The form suggests nicknames instead of real names.
+
+Limits and recommended next steps: the ID is not tied to an account, so anyone who obtains it can read or delete that device's profiles, and clearing browser storage orphans them. For stronger guarantees, add Supabase Auth (or hash device IDs with a server-side secret, with a migration for existing rows) and an "erase my data" endpoint.
 
 ## Testing
 
@@ -143,6 +152,7 @@ npm run test:client     # frontend only
 npm run test:repo       # security / deployment / accessibility configuration invariants
 npm run test:coverage   # with coverage
 npm run lint            # ESLint (complexity, a11y, no-console, …)
+npm run typecheck       # strict TypeScript checking of the JSDoc-typed logic modules
 npm run format:check    # Prettier
 npm run check           # lint + format + tests + production build
 ```
@@ -157,15 +167,15 @@ Targets WCAG 2.2 AA: skip link and landmarks, one `h1` per page that receives fo
 
 **Frontend – Vercel:** framework Vite, build `npm run build`, output `dist`, `VITE_API_URL=https://aerosage-api.onrender.com`. `vercel.json` sets the security headers and CSP (see _Known limitations_ about the CSP's API origin).
 
-**Backend – Render:** `render.yaml` defines the service (Node 20, build `npm install`, start `npm start`, health check `/api/health`). Set `GEMINI_API_KEY`, `CORS_ORIGIN=https://aerosageai-six.vercel.app`, and optionally the Supabase variables. Pushing to `main` redeploys both services.
+**Backend – Render:** `render.yaml` defines the service (Node 20, build `npm install`, start `npm start`, health check `/api/health`). Set `GEMINI_API_KEY`, **`CORS_ORIGIN=https://aerosageai-six.vercel.app` (mandatory: without it the new version fails to start and Render keeps serving the previous one)**, and optionally the Supabase variables. Pushing to `main` redeploys both services.
 
 ## Known limitations
 
 - AQI is an estimate from model data; it can differ from official station readings and omits NH₃ and Pb.
+- Anonymous device IDs are not account-based authentication (see _Family-profile privacy_).
 - The CSP in `vercel.json` hard-codes `https://aerosage-api.onrender.com` in `connect-src`: if you change the API domain, update it.
 - Render's free tier sleeps when idle, so the first request can take several seconds.
-- The cache, in-flight de-duplication and rate limiter are in memory, per instance.
-- Family profiles are keyed by an anonymous device ID, not an account: anyone holding the ID can read or delete those profiles.
+- The cache, failure cooldown, in-flight de-duplication and rate limiter are in memory, per instance.
 - Emission and cost factors in the calculators are editable placeholders, not official figures.
 - Not manually tested with real screen readers, real browsers or physical devices; live Open-Meteo and Gemini behaviour was not exercised against the real services in development.
 

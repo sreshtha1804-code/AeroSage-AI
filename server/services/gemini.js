@@ -12,8 +12,8 @@ const retryAfterMs = (response) => {
 };
 
 /**
- * @typedef {{ ok: true, text: string, truncated: boolean }
- *   | { ok: false, reason: 'rate_limited'|'http_error'|'blocked'|'empty'|'timeout'|'network', retryable?: boolean }} GeminiOutcome
+ * @typedef {{ ok: true, text: string, truncated: boolean, retryable?: undefined, retryAfterMs?: undefined }
+ *   | { ok: false, reason: 'rate_limited'|'http_error'|'blocked'|'empty'|'timeout'|'network', retryable?: boolean, retryAfterMs?: number }} GeminiOutcome
  */
 
 /**
@@ -31,10 +31,16 @@ export function createGeminiClient({
   retryPolicy = RETRY_POLICIES.gemini,
   timeoutMs = TIMEOUTS_MS.gemini,
   budgetMs = TIMEOUTS_MS.geminiTotalBudget,
+  now,
 }) {
   const url = `${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`;
 
-  /** Turn an HTTP response into an outcome object (success, or a classified failure). */
+  /**
+   * Turn an HTTP response into an outcome object (success, or a classified failure).
+   * @param {Response} response
+   * @param {any} data parsed JSON body (shape is not trusted)
+   * @returns {GeminiOutcome}
+   */
   const interpretResponse = (response, data) => {
     if (!response.ok) {
       logger.error('[Gemini] HTTP error', { status: response.status });
@@ -61,21 +67,30 @@ export function createGeminiClient({
     return { ok: true, text, truncated: candidate?.finishReason === 'MAX_TOKENS' };
   };
 
-  /** One HTTP attempt. Network failures and timeouts become retryable outcomes instead of exceptions. */
-  const attemptOnce = async (body) => {
+  /**
+   * One HTTP attempt. Network failures and timeouts become retryable outcomes instead of exceptions.
+   * @returns {Promise<GeminiOutcome>}
+   */
+  const attemptOnce = async (body, remainingMs) => {
+    // Never wait longer than what is left of the total budget.
+    const attemptTimeoutMs = Math.min(timeoutMs, remainingMs);
+    if (attemptTimeoutMs <= 0) {
+      return { ok: false, reason: 'timeout', retryable: false };
+    }
     try {
       const response = await fetchImpl(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body,
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(attemptTimeoutMs),
       });
       return interpretResponse(response, await response.json().catch(() => ({})));
     } catch (error) {
-      logger.error('[Gemini] request failed', { name: error.name });
+      const name = error instanceof Error ? error.name : 'Error';
+      logger.error('[Gemini] request failed', { name });
       return {
         ok: false,
-        reason: error.name === 'TimeoutError' ? 'timeout' : 'network',
+        reason: name === 'TimeoutError' ? 'timeout' : 'network',
         retryable: true,
       };
     }
@@ -95,9 +110,11 @@ export function createGeminiClient({
           maxOutputTokens: GEMINI.maxOutputTokens,
         },
       });
-      return withRetry(() => attemptOnce(body), {
+      return withRetry((_attempt, { remainingMs }) => attemptOnce(body, remainingMs), {
         ...retryPolicy,
         budgetMs,
+        minAttemptMs: GEMINI.minAttemptMs,
+        now,
         sleep,
         random,
         shouldRetry: (outcome) => outcome.retryable === true,

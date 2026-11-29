@@ -76,8 +76,9 @@ export default function Family({ airQuality, family }) {
         </div>
         <button className="btn">Add member</button>
         <p id="member-help" className="w-full text-xs text-slate-300">
+          Tip: use a nickname instead of a full name.{' '}
           {cloudEnabled
-            ? 'Profiles sync to your cloud profile (Supabase).'
+            ? 'Profiles are stored in the cloud (Supabase), linked only to an anonymous ID kept in this browser.'
             : 'Profiles are saved on this device only.'}
         </p>
       </form>

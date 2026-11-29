@@ -76,6 +76,15 @@ describe('GET /api/aqi live data', () => {
     expect(body.aqiMeta.basis).toBe('unavailable');
   });
 
+  it('502 (never a misleading reading) when the provider\u2019s current time is outside its own hourly data', async () => {
+    const air = airResponse();
+    air.current.time = '2031-05-05T05:15';
+    app = await startApp({ fetchImpl: liveFetch(air) });
+    const res = await app.request('/api/aqi?city=Kolkata');
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ canDemo: true });
+  });
+
   it('404 for an unknown city', async () => {
     app = await startApp({ fetchImpl: routeFetch({ 'geocoding-api': () => jsonResponse({}) }) });
     const res = await app.request('/api/aqi?city=Nowhereville');

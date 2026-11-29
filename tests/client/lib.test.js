@@ -68,6 +68,87 @@ describe('colour contrast (WCAG 2.2 AA)', () => {
   });
 });
 
+// Translucent Tailwind backgrounds (e.g. bg-amber-400/20) are composited over the real page background.
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const blend = (foreground, alpha, background) =>
+  `#${hexToRgb(foreground)
+    .map((channel, i) =>
+      Math.round(channel * alpha + hexToRgb(background)[i] * (1 - alpha))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+
+describe('colour contrast of the translucent UI surfaces actually used (WCAG 2.2 AA, 4.5:1 for text)', () => {
+  const card = blend('#0f2038', 0.8, '#0a1628'); // .card is bg-navy-800/80 over the page background
+  const tailwind = {
+    amber100: '#fef3c7',
+    amber200: '#fde68a',
+    amber400: '#fbbf24',
+    emerald300: '#6ee7b7',
+    emerald400: '#34d399',
+    teal200: '#99f6e4',
+    teal400: '#2dd4bf',
+    slate300: '#cbd5e1',
+    slate100: '#f1f5f9',
+    white: '#ffffff',
+    black: '#000000',
+  };
+
+  it.each([
+    [
+      'amber-200 text on the amber-400/20 alert panel',
+      tailwind.amber200,
+      blend(tailwind.amber400, 0.2, card),
+    ],
+    [
+      'amber-100 text on the amber-400/15 stale notice',
+      tailwind.amber100,
+      blend(tailwind.amber400, 0.15, '#0a1628'),
+    ],
+    [
+      'amber-100 text on the amber-400/20 service-error panel',
+      tailwind.amber100,
+      blend(tailwind.amber400, 0.2, '#0a1628'),
+    ],
+    [
+      'emerald-300 text on the emerald-400/20 "live data" badge',
+      tailwind.emerald300,
+      blend(tailwind.emerald400, 0.2, card),
+    ],
+    ['black text on the solid amber-400 "Stale"/demo badge', tailwind.black, tailwind.amber400],
+    [
+      'teal-200 text on the active nav tab (teal-400/25)',
+      tailwind.teal200,
+      blend(tailwind.teal400, 0.25, '#0a1628'),
+    ],
+    ['slate-100 body text on the card', tailwind.slate100, card],
+    ['slate-300 helper text on the card', tailwind.slate300, card],
+    [
+      'the white/10 highlight behind the current AQI category pill, with slate-100 text',
+      tailwind.slate100,
+      blend(tailwind.white, 0.1, card),
+    ],
+    ['navy button label on the teal end of the button gradient', '#0a1628', tailwind.teal400],
+    ['navy button label on the green end of the button gradient', '#0a1628', '#34d399'],
+  ])('%s', (_name, foreground, background) => {
+    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(CATEGORIES.map((c) => [c.name, c.text]))(
+    'the highlighted AQI category pill: %s text on the white/10 highlight',
+    (_name, color) => {
+      expect(contrast(color, blend(tailwind.white, 0.1, card))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it('the blending helper itself is right (sanity check)', () => {
+    expect(blend('#ffffff', 0.5, '#000000')).toBe('#808080');
+    expect(blend('#ff0000', 1, '#000000')).toBe('#ff0000');
+    expect(blend('#ff0000', 0, '#0000ff')).toBe('#0000ff');
+  });
+});
+
 describe('categoryLevel / adviceTier', () => {
   it.each([
     [0, 0],

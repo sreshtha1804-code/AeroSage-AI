@@ -25,7 +25,9 @@ const toUpstreamError = (error) => {
  * @param {typeof fetch} deps.fetchImpl
  * @param {{ warn: Function }} deps.logger
  * @param {object} [deps.retryPolicy]
- * @param {number} [deps.timeoutMs]
+ * @param {number} [deps.timeoutMs] per-attempt timeout
+ * @param {number} [deps.budgetMs] total time allowed for one call including retries and waits
+ * @param {() => number} [deps.now] clock (injectable for tests)
  * @param {(ms: number) => Promise<void>} [deps.sleep]
  * @param {() => number} [deps.random]
  */
@@ -34,15 +36,19 @@ export function createOpenMeteoClient({
   logger,
   retryPolicy = RETRY_POLICIES.openMeteo,
   timeoutMs = TIMEOUTS_MS.openMeteo,
+  budgetMs = TIMEOUTS_MS.openMeteoCallBudget,
   sleep,
   random,
+  now,
 }) {
   /** GET `url` as JSON with a timeout and bounded retries for transient failures. */
   const requestJson = async (url) => {
     const outcome = await withRetry(
-      async () => {
+      async (_attempt, { remainingMs }) => {
         try {
-          const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+          const response = await fetchImpl(url, {
+            signal: AbortSignal.timeout(Math.max(1, Math.min(timeoutMs, remainingMs))),
+          });
           if (!response.ok) {
             return {
               ok: false,
@@ -56,7 +62,15 @@ export function createOpenMeteoClient({
           return { ok: false, error: toUpstreamError(error) };
         }
       },
-      { ...retryPolicy, sleep, random, shouldRetry: (result) => result.error.isRetryable },
+      {
+        ...retryPolicy,
+        budgetMs,
+        minAttemptMs: 1000,
+        sleep,
+        random,
+        now,
+        shouldRetry: (result) => result.error.isRetryable,
+      },
     );
     if (!outcome.ok) {
       logger.warn('[OpenMeteo] request failed', {

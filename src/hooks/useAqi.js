@@ -2,10 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_CITY, REFRESH_INTERVAL_MS, STALE_AFTER_MS } from '../constants.js';
 import { ApiError, errorMessage, fetchAirQuality } from '../lib/api.js';
 import { ageMs } from '../lib/time.js';
+import { CLOCK_TICK_MS } from '../constants.js';
 import { useNow } from './useNow.js';
 
 const describeResult = (data) =>
-  `Air quality for ${data.place.name}: AQI ${data.current.aqi ?? 'unavailable'}, ${data.current.category}`;
+  `Air quality for ${data.place.name}: estimated AQI ${data.current.aqi ?? 'unavailable'}, ${data.current.category}`;
+
+/**
+ * Normalise a failure for the UI. `kind: 'input'` means the problem is with what the user typed (so the
+ * city field is flagged invalid); `'service'` covers outages and network trouble (the field is fine).
+ */
+const describeFailure = (failure) => ({
+  message: errorMessage(failure),
+  kind: failure instanceof ApiError && failure.status === 404 ? 'input' : 'service',
+  canDemo: failure instanceof ApiError ? failure.body?.canDemo === true : true,
+});
 
 /**
  * Air-quality data with explicit loading, refreshing and staleness state.
@@ -28,7 +39,9 @@ export function useAqi({
   const [announcement, setAnnouncement] = useState('');
   const controller = useRef(null);
   const active = useRef({ city: null, demo: false });
-  const now = useNow();
+  const isLive = Boolean(data) && !data.demo;
+  // The clock only ticks while there is a live reading whose age matters.
+  const now = useNow(CLOCK_TICK_MS, isLive);
 
   const run = useCallback(async ({ target, demo, background, announce }) => {
     controller.current?.abort();
@@ -51,10 +64,7 @@ export function useAqi({
       if (current.signal.aborted) {
         return;
       } // superseded by a newer request
-      const next = {
-        message: errorMessage(failure),
-        canDemo: failure instanceof ApiError ? failure.body?.canDemo === true : true,
-      };
+      const next = describeFailure(failure);
       setError(next);
       setStatus('error');
       if (announce) {
@@ -67,7 +77,7 @@ export function useAqi({
     (target = city, demo = false) => {
       const name = target.trim();
       if (!name) {
-        setError({ message: 'Please enter a city name.', canDemo: false });
+        setError({ message: 'Please enter a city name.', kind: 'input', canDemo: false });
         setStatus('error');
         return Promise.resolve();
       }
@@ -89,7 +99,6 @@ export function useAqi({
 
   // Re-check periodically, but only while the tab is visible, and catch up when it becomes visible again.
   const fetchedAt = data?.fetchedAt;
-  const isLive = Boolean(data) && !data.demo;
   useEffect(() => {
     if (!isLive || refreshIntervalMs <= 0) {
       return undefined;

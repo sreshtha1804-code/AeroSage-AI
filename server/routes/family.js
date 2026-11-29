@@ -4,6 +4,14 @@ import { cleanText, FAMILY_TYPES, isUuid, MAX_PROFILE_NAME } from '../utils/vali
 
 const NOT_CONFIGURED = { error: 'Family cloud storage is not configured.' };
 
+/**
+ * The anonymous device ID acts as a bearer secret, so the `X-Device-Id` header is the supported way
+ * to send it: unlike a query string it does not end up in access logs or browser history.
+ * The legacy `device` query/body parameter is still accepted so frontends deployed before this change
+ * keep working; when the header is present it always wins (and an invalid header is never ignored).
+ */
+export const deviceIdFrom = (req) => req.get('x-device-id') ?? req.query.device ?? req.body?.device;
+
 /** Family profile routes. `store` is a profile store (see services/profileStore.js). */
 export function createFamilyRouter({ store, logger }) {
   const router = express.Router();
@@ -12,12 +20,13 @@ export function createFamilyRouter({ store, logger }) {
     if (!store.configured) {
       return res.json({ enabled: false, items: [] });
     }
-    if (!isUuid(req.query.device)) {
+    const device = deviceIdFrom(req);
+    if (!isUuid(device)) {
       return res.status(400).json({ error: 'Invalid device ID.' });
     }
 
     try {
-      return res.json({ enabled: true, items: await store.list(req.query.device) });
+      return res.json({ enabled: true, items: await store.list(device) });
     } catch (error) {
       // The client falls back to on-device storage when cloud storage is unavailable.
       logger.error('[Family] list failed', { message: error.message });
@@ -30,7 +39,8 @@ export function createFamilyRouter({ store, logger }) {
       return res.status(503).json(NOT_CONFIGURED);
     }
 
-    const { device, name, type } = req.body || {};
+    const { name, type } = req.body || {};
+    const device = deviceIdFrom(req);
     const cleanName = cleanText(name, MAX_PROFILE_NAME);
     if (!isUuid(device) || !FAMILY_TYPES.includes(type) || !cleanName) {
       return res.status(400).json({ error: 'Invalid family profile information.' });
@@ -56,7 +66,7 @@ export function createFamilyRouter({ store, logger }) {
     }
 
     const { id } = req.params;
-    const { device } = req.query;
+    const device = deviceIdFrom(req);
     if (!isUuid(id) || !isUuid(device)) {
       return res.status(400).json({ error: 'Invalid profile or device ID.' });
     }

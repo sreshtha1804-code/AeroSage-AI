@@ -21,5 +21,9 @@ export const OUTDOOR_HOURS = Object.freeze({ from: 5, to: 21 });
 export const BEST_HOURS_COUNT = 3;
 export const FORECAST_WINDOW_HOURS = 24;
 
-export const API_TIMEOUT_MS = 20 * 1000;
+/**
+ * Generous on purpose: a free-tier Render service can take 30-60 s to wake up, and the server itself
+ * gives up on a slow provider after at most about 18 s.
+ */
+export const API_TIMEOUT_MS = 45 * 1000;
 export const CHAT_TIMEOUT_MS = 60 * 1000;

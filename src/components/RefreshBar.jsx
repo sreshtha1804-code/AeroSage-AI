@@ -6,7 +6,8 @@ export default function RefreshBar({ data, dataAgeMs, isStale, refreshing, onRef
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm text-slate-300">
       <p>
-        Retrieved {formatClock(data.fetchedAt)} ({formatAge(dataAgeMs)})
+        {data.demo ? 'Generated' : 'Retrieved'} {formatClock(data.fetchedAt)}
+        {!data.demo && ` (${formatAge(dataAgeMs)})`}
         {isStale && (
           <span className="ml-2 rounded bg-amber-400 px-2 py-0.5 text-xs font-bold text-black">
             Stale

@@ -1,4 +1,5 @@
 // Loaded lazily so the charting library is not part of the initial bundle.
+import { memo } from 'react';
 import {
   Area,
   AreaChart,
@@ -19,7 +20,7 @@ const FORECAST_COLOR = '#fcd34d';
 const BEST_HOUR_FILL = '#34d399';
 
 /** Estimated past/current AQI as a solid area; forecast as a dashed line, joined at the current hour. */
-export function TrendChart({ data, nowIndex }) {
+export const TrendChart = memo(function TrendChart({ data, nowIndex }) {
   const nowLabel = data[nowIndex]?.label;
   return (
     <ResponsiveContainer>
@@ -61,7 +62,7 @@ export function TrendChart({ data, nowIndex }) {
       </AreaChart>
     </ResponsiveContainer>
   );
-}
+});
 
 const barFill = (point, best) => {
   if (best.includes(point.hour)) {
@@ -72,7 +73,7 @@ const barFill = (point, best) => {
 };
 
 /** Next-24-hour forecast bars, coloured by category; the cleanest hours are highlighted. */
-export function HourlyChart({ data, best }) {
+export const HourlyChart = memo(function HourlyChart({ data, best }) {
   return (
     <ResponsiveContainer>
       <BarChart data={data}>
@@ -87,4 +88,4 @@ export function HourlyChart({ data, best }) {
       </BarChart>
     </ResponsiveContainer>
   );
-}
+});

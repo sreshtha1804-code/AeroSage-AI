@@ -37,18 +37,25 @@ describe('api client', () => {
     expect(errorMessage(err)).toBe('Nope');
   });
 
-  it('sends JSON for POST/DELETE helpers', async () => {
+  it('sends JSON for POST/DELETE helpers, with the device ID in a header', async () => {
     const f = vi.fn(async () => json({}));
     vi.stubGlobal('fetch', f);
     await sendChat({ message: 'hi' });
-    await createFamilyMember({ device: 'd', name: 'n', type: 'child' });
+    await createFamilyMember('dev', { name: 'n', type: 'child' });
     await deleteFamilyMember('id 1', 'dev');
     await getFamily('dev');
     expect(f.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{"message":"hi"}' });
     expect(f.mock.calls[0][1].headers).toEqual({ 'Content-Type': 'application/json' });
-    expect(f.mock.calls[2][0]).toBe('/api/family/id%201?device=dev');
-    expect(f.mock.calls[2][1].method).toBe('DELETE');
-    expect(f.mock.calls[3][0]).toBe('/api/family?device=dev');
+    expect(f.mock.calls[1][1].headers).toEqual({
+      'Content-Type': 'application/json',
+      'X-Device-Id': 'dev',
+    });
+    expect(f.mock.calls[2][0]).toBe('/api/family/id%201');
+    expect(f.mock.calls[2][1]).toMatchObject({
+      method: 'DELETE',
+      headers: { 'X-Device-Id': 'dev' },
+    });
+    expect(f.mock.calls[3][0]).toBe('/api/family');
   });
 
   it('tolerates a non-JSON error body', async () => {
@@ -65,30 +72,46 @@ describe('api client', () => {
     expect((await fetchAirQuality('x').catch((e) => e)).message).toBe('Request failed');
   });
 
-  it('cancels the request when the caller aborts, using the fallback when AbortSignal.any is unavailable', async () => {
+  it('cancels an in-flight request when the caller aborts (without AbortSignal.any)', async () => {
     const original = AbortSignal.any;
     AbortSignal.any = undefined;
     try {
       let seen;
+      let release;
       vi.stubGlobal(
         'fetch',
-        vi.fn(async (_url, init) => {
+        vi.fn((_url, init) => {
           seen = init.signal;
-          return json({});
+          return new Promise((resolve) => {
+            release = () => resolve(json({}));
+          });
         }),
       );
       const controller = new AbortController();
-      await fetchAirQuality('x', { signal: controller.signal });
+      const pending = fetchAirQuality('x', { signal: controller.signal });
       expect(seen.aborted).toBe(false);
       controller.abort();
       expect(seen.aborted).toBe(true);
-      const already = new AbortController();
-      already.abort();
-      await fetchAirQuality('x', { signal: already.signal });
-      expect(seen.aborted).toBe(true);
+      release();
+      await pending;
     } finally {
       AbortSignal.any = original;
     }
+  });
+
+  it('detaches from the caller\u2019s signal once the request has finished', async () => {
+    let seen;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url, init) => {
+        seen = init.signal;
+        return json({});
+      }),
+    );
+    const controller = new AbortController();
+    await fetchAirQuality('x', { signal: controller.signal });
+    controller.abort();
+    expect(seen.aborted).toBe(false); // a completed request is no longer affected (and holds no listener)
   });
 
   it('still works when AbortSignal.timeout is unavailable (older browsers)', async () => {

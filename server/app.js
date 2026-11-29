@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import { loadConfig } from './config.js';
+import { assertValidConfig, loadConfig } from './config.js';
 import { createLogger } from './logger.js';
 import { TtlCache } from './utils/ttlCache.js';
 import { applySecurityMiddleware, createLimiter, noStore } from './middleware/security.js';
@@ -23,6 +23,7 @@ const distDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
  * Compose the Express application. Every external dependency (env, fetch, logger, timing) is
  * injectable so the whole API can be tested without network access or real keys.
  *
+ * @throws {import('./errors.js').ConfigError} when the configuration is unsafe (e.g. production without CORS_ORIGIN)
  * @param {object} [options]
  * @param {Record<string, string | undefined>} [options.env]
  * @param {typeof fetch} [options.fetchImpl]
@@ -39,7 +40,7 @@ export function createApp({
   staticDir = distDirectory,
   overrides = {},
 } = {}) {
-  const config = loadConfig(env);
+  const config = assertValidConfig(loadConfig(env));
   const log = logger ?? createLogger({ secrets: config.secrets });
   const timing = { sleep: overrides.sleep, random: overrides.random };
 
@@ -56,6 +57,12 @@ export function createApp({
       now: overrides.cacheNow,
     }),
     locationCache: new TtlCache({ ...config.locationCache, now: overrides.cacheNow }),
+    failureCache: new TtlCache({
+      freshMs: overrides.failureCooldownMs ?? config.airQualityCache.failureCooldownMs,
+      staleMs: overrides.failureCooldownMs ?? config.airQualityCache.failureCooldownMs,
+      maxEntries: config.airQualityCache.maxEntries,
+      now: overrides.cacheNow,
+    }),
     logger: log,
     now: overrides.now,
   });
@@ -79,6 +86,9 @@ export function createApp({
   const app = express();
   applySecurityMiddleware(app, config);
 
+  // API responses are never cached by browsers or proxies (this includes the health check).
+  app.use('/api', noStore);
+
   // The health check is mounted before rate limiting so platform probes are never blocked.
   app.use(
     '/api/health',
@@ -89,7 +99,6 @@ export function createApp({
   );
   app.use(
     '/api',
-    noStore,
     createLimiter(rateLimits.api, 'Too many requests. Please slow down and try again shortly.'),
   );
   app.use('/api/aqi', createAqiRouter({ airQualityService, logger: log }));

@@ -1,11 +1,5 @@
 import { AVERAGING } from '../constants.js';
-import {
-  buildAqiSeries,
-  categoryFor,
-  evaluateAqiAt,
-  findNowIndex,
-  POLLUTANT_LABELS,
-} from './aqi.js';
+import { buildAqiSeries, categoryFor, evaluateAqiAt, POLLUTANT_LABELS } from './aqi.js';
 
 export const AQI_METHOD =
   'Estimated CPCB-style AQI: highest sub-index of the available pollutants, using 24-hour means (PM2.5, PM10, NO₂, SO₂) ' +
@@ -33,7 +27,7 @@ export const toUtcIso = (localTime, utcOffsetSeconds) => {
  * @param {Date} [now]
  */
 export const buildAirQualityPayload = (location, air, now = new Date()) => {
-  const fullNowIndex = findNowIndex(air.times, air.currentTime);
+  const fullNowIndex = air.nowIndex;
   // Drop the warm-up hours: they exist only so that every displayed hour has a full averaging window.
   const warmUp = Math.min(AVERAGING.warmUpHours, fullNowIndex);
   const series = buildAqiSeries(air.times, air.hourly, fullNowIndex).slice(warmUp);

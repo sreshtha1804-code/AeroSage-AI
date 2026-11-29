@@ -14,6 +14,17 @@ export const createLimiter = ({ windowMs, limit }, message) =>
   });
 
 /**
+ * Origins the browser may call the API from. Only local development may be open: a production
+ * configuration without origins denies cross-origin access (it is also rejected at startup).
+ */
+export const allowedOrigins = (config) => {
+  if (config.corsOrigins.length) {
+    return config.corsOrigins;
+  }
+  return !config.isProduction;
+};
+
+/**
  * Security middleware that applies to every request: proxy trust, secure headers,
  * a CORS allow-list and a bounded JSON body parser.
  */
@@ -23,8 +34,9 @@ export function applySecurityMiddleware(app, config) {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
-      origin: config.corsOrigins.length ? config.corsOrigins : true,
+      origin: allowedOrigins(config),
       methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'X-Device-Id'],
       maxAge: 600,
     }),
   );

@@ -109,9 +109,13 @@ describe('Dashboard actions', () => {
     ...overrides,
   });
 
-  it('offers demo mode after a recoverable error and passes the typed city', async () => {
+  it('offers demo mode after a provider outage; the outage is announced separately and does NOT mark the city field invalid', async () => {
     const aqiState = state({
-      error: { message: 'Live air quality service is unavailable right now.', canDemo: true },
+      error: {
+        message: 'Live air quality service is unavailable right now.',
+        kind: 'service',
+        canDemo: true,
+      },
     });
     const user = userEvent.setup();
     const { container } = render(
@@ -123,10 +127,34 @@ describe('Dashboard actions', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Use demo mode' }));
     expect(aqiState.load).toHaveBeenCalledWith('Pune', true);
-    expect(screen.getByLabelText('Search a city')).toHaveAttribute(
-      'aria-describedby',
-      'dash-city-error',
+    const field = screen.getByLabelText('Search a city');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    expect(field).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByRole('alert')).toHaveTextContent(/unavailable right now/);
+    await a11y(container);
+  });
+
+  it('a genuine input problem (unknown or blank city) DOES mark the field invalid and links the message to it', async () => {
+    const aqiState = state({
+      error: {
+        message: 'Could not find "Zzz". Try a nearby larger city.',
+        kind: 'input',
+        canDemo: false,
+      },
+    });
+    const { container } = render(
+      <Dash
+        airQuality={makeAqi()}
+        aqiState={aqiState}
+        citySearch={{ city: 'Zzz', setCity: vi.fn() }}
+      />,
     );
+    const field = screen.getByLabelText('Search a city');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAttribute('aria-describedby', 'dash-city-error');
+    expect(document.getElementById('dash-city-error')).toHaveTextContent(/Could not find "Zzz"/);
+    expect(screen.getAllByRole('alert')).toHaveLength(1); // not announced twice
+    expect(screen.queryByRole('button', { name: 'Use demo mode' })).toBeNull();
     await a11y(container);
   });
 

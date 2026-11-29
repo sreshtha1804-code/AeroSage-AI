@@ -30,9 +30,9 @@ export default function Indoor({ airQuality }) {
     ventilation =
       'AQI is unavailable right now. Ventilate briefly only when you can smell no smoke or dust outside.';
   } else if (aqi > 200) {
-    ventilation = `AQI ${aqi}: keep windows closed in peak hours; ventilate 5–10 min only in the cleanest forecast hour (see Planner). Seal gaps with draught strips (low cost).`;
+    ventilation = `Estimated AQI ${aqi}: keep windows closed in peak hours; ventilate 5–10 min only in the cleanest forecast hour (see Planner). Seal gaps with draught strips (low cost).`;
   } else {
-    ventilation = `AQI ${aqi}: brief cross-ventilation is reasonable, especially while cooking or cleaning.`;
+    ventilation = `Estimated AQI ${aqi}: brief cross-ventilation is reasonable, especially while cooking or cleaning.`;
   }
 
   return (

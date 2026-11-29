@@ -16,7 +16,10 @@ export default function DataProvenance({ data, dataAgeMs }) {
       'Model time (city local)',
       `${formatModelTime(current.observedAt)}${place.timezone ? ` · ${place.timezone}` : ''}`,
     ],
-    ['Retrieved', `${new Date(data.fetchedAt).toLocaleString()} (${formatAge(dataAgeMs)})`],
+    [
+      'Retrieved',
+      `${new Date(data.fetchedAt).toLocaleString()}${data.demo ? '' : ` (${formatAge(dataAgeMs)})`}`,
+    ],
     ['Forecast', 'Hours after the current time in the charts are predictions, not measurements.'],
   ];
 

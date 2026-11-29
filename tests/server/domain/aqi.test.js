@@ -295,12 +295,20 @@ describe('buildAqiSeries', () => {
 
 describe('findNowIndex / categoryFor', () => {
   const times = ['2026-11-20T09:00', '2026-11-20T10:00', '2026-11-20T11:00'];
-  it('matches the current hour, the next slot, and defaults sensibly', () => {
+  it('returns the slot that contains the current time (a 15-minute timestamp maps to its hour)', () => {
     expect(findNowIndex(times, '2026-11-20T10:15')).toBe(1);
     expect(findNowIndex(times, '2026-11-20T10:15Z')).toBe(1);
     expect(findNowIndex(times, '2026-11-20T09:00')).toBe(0);
-    expect(findNowIndex(times, undefined)).toBe(0);
-    expect(findNowIndex(times, '2030-01-01T00:00')).toBe(0);
+    expect(findNowIndex(times, '2026-11-20T11:59')).toBe(2);
+  });
+  it('returns null (invalid data) instead of guessing when the time is missing or outside the range', () => {
+    // Regression: a time AFTER the last slot used to return 0, i.e. the OLDEST hour was shown as "now".
+    expect(findNowIndex(times, '2026-11-25T08:00')).toBeNull();
+    expect(findNowIndex(times, '2026-11-20T08:00')).toBeNull(); // before the first slot
+    expect(findNowIndex(times, '2026-11-20T12:00')).toBeNull(); // first hour after the range
+    for (const value of [undefined, null, 42, {}, ''])
+      expect(findNowIndex(times, value)).toBeNull();
+    expect(findNowIndex([], '2026-11-20T10:00')).toBeNull();
   });
   it.each([
     [0, 'Good'],

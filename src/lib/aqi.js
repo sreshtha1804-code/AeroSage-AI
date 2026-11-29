@@ -9,8 +9,8 @@ export const CATEGORIES = [
   { name: 'Good', range: '0–50', fill: '#22c55e', text: '#22c55e' },
   { name: 'Satisfactory', range: '51–100', fill: '#84cc16', text: '#84cc16' },
   { name: 'Moderate', range: '101–200', fill: '#eab308', text: '#eab308' },
-  { name: 'Poor', range: '201–300', fill: '#f97316', text: '#f97316' },
-  { name: 'Very Poor', range: '301–400', fill: '#f87171', text: '#f87171' },
+  { name: 'Poor', range: '201–300', fill: '#f97316', text: '#fb923c' },
+  { name: 'Very Poor', range: '301–400', fill: '#f87171', text: '#fca5a5' },
   { name: 'Severe', range: '401–500', fill: '#d946ef', text: '#e879f9' },
 ];
 
@@ -116,7 +116,7 @@ export const summarizeByDay = (series) => {
       min: Math.min(...values),
       avg: average,
       max: Math.max(...values),
-      category: CATEGORIES[categoryLevel(average)].name,
+      category: CATEGORIES[categoryLevel(average) ?? 0].name,
       includesForecast,
     };
   });

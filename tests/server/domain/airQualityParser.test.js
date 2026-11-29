@@ -150,6 +150,40 @@ describe('parseAirQuality', () => {
     );
   });
 
+  it('exposes the validated index of the current hour', () => {
+    expect(parseAirQuality(airResponse({ nowOffset: 10 })).nowIndex).toBe(4 * 24 + 10);
+  });
+
+  it.each([
+    [
+      'after the last hourly slot (previously showed the oldest hour as "now")',
+      (r) => {
+        r.current.time = '2030-01-01T00:15';
+      },
+    ],
+    [
+      'before the first hourly slot',
+      (r) => {
+        r.current.time = '2000-01-01T00:15';
+      },
+    ],
+    [
+      'not an hour present in the hourly data',
+      (r) => {
+        r.hourly.time.splice(r.hourly.time.indexOf(r.current.time.slice(0, 13) + ':00'), 1);
+      },
+    ],
+  ])('rejects a current time that is %s', (_label, mutate) => {
+    const raw = airResponse();
+    mutate(raw);
+    expect(() => parseAirQuality(raw)).toThrow(
+      expect.objectContaining({
+        code: 'invalid_response',
+        message: expect.stringMatching(/outside the hourly data/),
+      }),
+    );
+  });
+
   it('tolerates a missing timezone', () => {
     const raw = airResponse();
     delete raw.timezone;
